@@ -1,0 +1,15 @@
+name: Depurar fuente
+on: workflow_dispatch
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Texto crudo de Evangelizo
+        run: |
+          for d in 20261212 20261213 20261214; do
+            for t in "liturgic_t" "reading_lt&content=FR" "reading_st&content=FR" "reading_st&content=PS" "reading&content=PS" "reading_lt&content=GSP" "reading_st&content=GSP" "reading&content=GSP" "reading&content=SR"; do
+              echo "=== $d $t ==="
+              curl -s "https://feed.evangelizo.org/v2/reader.php?date=$d&type=$t&lang=SP" | cat -A | tail -c 1500
+              echo
+            done
+          done
