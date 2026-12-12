@@ -38,6 +38,8 @@ const arg = (n) => { const a = process.argv.find((x) => x === `--${n}` || x.star
     frase: ajustes.frase || fraseClave(evangelio), reflexion: cargarReflexion(raiz, fecha) };
   const recurso = (...n) => n.map((x) => path.join(raiz, 'recursos', x)).find((f) => fs.existsSync(f)) || null;
   P.configurar({ logo: recurso('logo.png', 'logo.jpg', 'logo.svg'), fondo: recurso('fondo.jpg', 'fondo.png', 'fondo.webp') });
+  datos.lecturas.forEach((l) => console.log(`   · ${l.nombre}: ${l.cita} — ${l.encabezado || ''} (${l.texto.split(/\s+/).length} palabras)`));
+  console.log(`   · Frase del día: «${ctx.frase}»`);
   console.log(`⛪ ${datos.titulo} · color ${info.color} · ciclo ${info.ciclo.dominical}/${info.ciclo.ferial} · fuente ${datos.fuente} · ${ctx.reflexion.propia ? 'reflexión propia' : 'pregunta para meditar'}`);
 
   const dirSalida = path.join(raiz, 'salida', fecha);

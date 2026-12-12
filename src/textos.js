@@ -4,7 +4,8 @@ function crearTextos(ctx) {
   const ev = datos.lecturas.find((l) => l.tipo === 'evangelio');
   const refs = datos.lecturas.map((l) => `• ${l.nombre}: ${l.cita}`).join('\n');
   const tags = (config.hashtags || []).join(' ');
-  const fuente = datos.fuente === 'manual' ? (config.fuenteManual || '') : `Texto: ${datos.fuente}`;
+  const fuente = datos.fuente === 'manual' ? (config.fuenteManual || '')
+    : `Texto bíblico: ${datos.traduccion || 'Biblia'} (vía ${datos.fuente})`;
   const Fecha = fechaTxt;
   const medita = reflexion.propia
     ? `✍️ Reflexión:\n${reflexion.texto.length > 900 ? reflexion.texto.slice(0, 900).replace(/\s\S*$/, '') + '…' : reflexion.texto}`
