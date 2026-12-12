@@ -13,7 +13,8 @@ const { cargarReflexion } = require('./reflexion');
 const P = require('./plantillas');
 
 const raiz = path.join(__dirname, '..');
-const arg = (n) => { const a = process.argv.find((x) => x.startsWith(`--${n}`)); return a ? (a.split('=')[1] ?? true) : undefined; };
+// --nombre o --nombre=valor (coincidencia exacta: --solo no confunde a --solo-publicar)
+const arg = (n) => { const a = process.argv.find((x) => x === `--${n}` || x.startsWith(`--${n}=`)); return a ? (a.split('=')[1] ?? true) : undefined; };
 
 (async () => {
   const fecha = arg('fecha') || hoyEnLima(arg('manana') ? 1 : 0);
