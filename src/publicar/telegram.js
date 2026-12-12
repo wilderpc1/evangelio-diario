@@ -17,6 +17,6 @@ module.exports = {
     await enviar('sendMessage', { text: `📅 ${resumen.fecha} — ${resumen.titulo}\nColor: ${resumen.color}\n\n${resumen.textos.descripcion}`.slice(0, 4000) });
     if (fs.statSync(archivo(a.evangelio)).size < 49e6)
       await enviar('sendVideo', { caption: resumen.textos.tiktok.slice(0, 1000), supports_streaming: 'true' }, { campo: 'video', ruta: archivo(a.evangelio), nombre: 'evangelio.mp4' });
-    await enviar('sendPhoto', { caption: 'Historia del día' }, { campo: 'photo', ruta: archivo(a.historia), nombre: 'historia.png' });
+    await enviar('sendPhoto', { caption: 'Historia del día' }, { campo: 'photo', ruta: archivo(a.historia), nombre: 'historia.jpg' });
   },
 };

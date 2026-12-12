@@ -4,6 +4,9 @@ const path = require('path');
 const os = require('os');
 const { chromium } = require('playwright');
 
+// Instagram solo publica imágenes JPG: los diseños para redes se guardan en JPG de alta calidad.
+const opcionesCaptura = (f) => (/\.jpe?g$/i.test(f) ? { path: f, type: 'jpeg', quality: 93 } : { path: f });
+
 class Render {
   async abrir() { this.browser = await chromium.launch(); this.tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ev-')); return this; }
   async cerrar() { await this.browser?.close(); }
@@ -26,14 +29,14 @@ class Render {
 
   async png(html, W, H, salida) {
     const page = await this.cargar(html, W, H);
-    await page.screenshot({ path: salida });
+    await page.screenshot(opcionesCaptura(salida));
     await page.close();
     return salida;
   }
 
   // Divide `texto` en páginas que caben en #cuerpo y guarda un PNG por página.
   // Devuelve [{archivo, texto}] (el texto de cada página sirve para sincronizar el video).
-  async paginas(html, W, H, texto, prefijo) {
+  async paginas(html, W, H, texto, prefijo, ext = 'png') {
     const page = await this.cargar(html, W, H);
     const trozos = await page.evaluate((texto) => {
       const c = document.getElementById('cuerpo');
@@ -63,8 +66,8 @@ class Render {
         document.getElementById('cuerpo').innerHTML = window.__html(t.split('\n'));
         const pg = document.getElementById('pagina'); if (pg) pg.textContent = total > 1 ? `${n}/${total}` : '';
       }, [trozos[i], i + 1, trozos.length]);
-      const archivo = `${prefijo}-${String(i + 1).padStart(2, '0')}.png`;
-      await page.screenshot({ path: archivo });
+      const archivo = `${prefijo}-${String(i + 1).padStart(2, '0')}.${ext}`;
+      await page.screenshot(opcionesCaptura(archivo));
       res.push({ archivo, texto: trozos[i] });
     }
     await page.close();
