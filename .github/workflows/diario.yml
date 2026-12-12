@@ -87,7 +87,7 @@ jobs:
       # Instagram y Facebook descargan los archivos desde una URL pública: se usan GitHub Pages.
       - name: Preparar archivos públicos
         if: steps.modo.outputs.publicar == 'si'
-        run: mkdir -p _site && cp -r salida/* _site/ && echo "Lecturas del día" > _site/index.html
+        run: mkdir -p _site && cp -r salida/* _site/ && cp paginas/*.html _site/ && echo "Lecturas del día - Movimiento Juan XXIII Huancavelica" > _site/index.html
       - uses: actions/configure-pages@v5
         if: steps.modo.outputs.publicar == 'si'
       - uses: actions/upload-pages-artifact@v3
