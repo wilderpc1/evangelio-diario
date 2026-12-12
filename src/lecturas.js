@@ -22,9 +22,17 @@ function sinPie(texto) {
   return { texto: texto.replace(PIE, '').trim(), traduccion };
 }
 
-// "Is 7,10-14.8,10." → "Is 7, 10-14. 8, 10"; "Ps" → "Sal"
+// Abreviaturas que la fuente da en inglés → forma española usada en el Leccionario.
+const LIBROS = { Gen: 'Gn', Ps: 'Sal', Jg: 'Jue', Jdg: 'Jue', S: 'Sam', Sm: 'Sam', K: 'Re', Kgs: 'Re', Ch: 'Cr', Chr: 'Cr', Tb: 'Tob', M: 'Mac', Mc: 'Mac',
+  Jb: 'Job', Pr: 'Prov', Prv: 'Prov', Qo: 'Ecl', Eccl: 'Ecl', Ec: 'Ecl', Sg: 'Cant', Song: 'Cant', Wis: 'Sab', Ws: 'Sab', Sir: 'Eclo', Si: 'Eclo',
+  Jr: 'Jer', Jer: 'Jer', Lm: 'Lam', Ba: 'Bar', Ho: 'Os', Hos: 'Os', Jl: 'Jl', Ob: 'Abd', Mi: 'Miq', Na: 'Nah', Zep: 'Sof', Zp: 'Sof', Hag: 'Ag', Hg: 'Ag',
+  Zc: 'Zac', Zec: 'Zac', Ml: 'Mal', Mk: 'Mc', Lk: 'Lc', Ac: 'Hch', Acts: 'Hch', Rm: 'Rom', Rom: 'Rom', Co: 'Cor', Cor: 'Cor', Ga: 'Gál', Gal: 'Gál',
+  Ep: 'Ef', Eph: 'Ef', Ph: 'Flp', Phil: 'Flp', Th: 'Tes', Thes: 'Tes', Tm: 'Tim', Tim: 'Tim', Ti: 'Tit', Tit: 'Tit', Phm: 'Flm', He: 'Heb', Heb: 'Heb',
+  Jm: 'Sant', Jas: 'Sant', P: 'Pe', Pt: 'Pe', Jude: 'Jds', Rv: 'Ap', Rev: 'Ap', Jon: 'Jon', Est: 'Est', Neh: 'Neh', Dn: 'Dn', Ez: 'Ez', Ex: 'Ex', Lv: 'Lv', Nm: 'Nm', Dt: 'Dt' };
+
+// "1_Th 5,16-24." → "1 Tes 5, 16-24"; "Ps 67(66),2-3.5." → "Sal 67(66), 2-3. 5"
 function limpiarCita(c) {
-  return c.replace(/^Ps\b/, 'Sal').replace(/\.\s*$/, '').replace(/,(?=\d)/g, ', ').replace(/\.(?=\d)/g, '. ').trim();
+  return c.replace(/^(\d)?_?\s*([A-Za-z]+)\b/, (t, n, libro) => (n ? n + ' ' : '') + (LIBROS[libro] || libro)).replace(/\.\s*$/, '').replace(/,(?=\d)/g, ', ').replace(/\.(?=\d)/g, '. ').trim();
 }
 
 // Encabezado litúrgico para la voz: "Libro de Isaías" → "Lectura del libro de Isaías"
@@ -33,7 +41,7 @@ function encabezadoLiturgico(e, tipo) {
   if (!e) return '';
   if (tipo === 'evangelio') return 'Lectura del santo Evangelio ' + e.replace(/^Evangelio\s*/i, '').replace(/San /, 'san ');
   if (/^Libro/i.test(e)) return 'Lectura del ' + e.charAt(0).toLowerCase() + e.slice(1);
-  if (/^(Carta|Primera carta|Segunda carta|Tercera carta)/i.test(e)) return 'Lectura de la ' + (e.charAt(0).toLowerCase() + e.slice(1)).replace(/\bSan /g, 'san ');
+  if (/^(Carta|Primera carta|Segunda carta|Tercera carta)/i.test(e)) return 'Lectura de la ' + e.toLowerCase().replace(/\b(pablo|pedro|juan|santiago|judas|romanos|corintios|gálatas|efesios|filipenses|colosenses|tesalonicenses|timoteo|tito|filemón|hebreos)\b/g, (w) => w.charAt(0).toUpperCase() + w.slice(1));
   if (/^Hechos/i.test(e)) return 'Lectura de los ' + e;
   if (/^(Apocalipsis|Cantar)/i.test(e)) return 'Lectura del libro del ' + e;
   return 'Lectura: ' + e;
