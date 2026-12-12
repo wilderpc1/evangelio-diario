@@ -12,7 +12,7 @@
     "#Perú",
     "#JuanXXIII"
   ],
-  "llamado": "🙏 Comparte la Palabra con alguien que la necesite hoy.\n📲 Síguenos:\nInstagram: @juanxxiiihuancavelica\nTikTok: @juanxxiiihvca\nYouTube: @MovimientoJuanXXIIIHuancavelic",
+  "llamado": "🙏 Comparte la Palabra con alguien que la necesite hoy.\n📲 Síguenos:\nFacebook: Movimiento Juan XXIII Huancavelica\nInstagram: @juanxxiiihuancavelica\nTikTok: @juanxxiiihvca\nYouTube: @MovimientoJuanXXIIIHuancavelic",
   "fuenteManual": "Texto: Leccionario (uso autorizado)",
   "publicar": {
     "instagram": {
@@ -30,5 +30,6 @@
     },
     "tiktok": true,
     "telegram": true
-  }
+  },
+  "facebook": "https://www.facebook.com/profile.php?id=61583434298431"
 }
