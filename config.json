@@ -1,0 +1,34 @@
+{
+  "cuenta": "@juanxxiiihuancavelica",
+  "cuentaVideo": "@juanxxiiihvca",
+  "voz": "es-PE-CamilaNeural",
+  "vozIA": true,
+  "hashtags": [
+    "#EvangelioDeHoy",
+    "#PalabraDeDios",
+    "#LecturasDeHoy",
+    "#Católico",
+    "#Huancavelica",
+    "#Perú",
+    "#JuanXXIII"
+  ],
+  "llamado": "🙏 Comparte la Palabra con alguien que la necesite hoy.\n📲 Síguenos:\nInstagram: @juanxxiiihuancavelica\nTikTok: @juanxxiiihvca\nYouTube: @MovimientoJuanXXIIIHuancavelic",
+  "fuenteManual": "Texto: Leccionario (uso autorizado)",
+  "publicar": {
+    "instagram": {
+      "carrusel": true,
+      "reel": true
+    },
+    "facebook": {
+      "carrusel": true,
+      "video": true
+    },
+    "youtube": {
+      "evangelio": true,
+      "lecturas": true,
+      "privacidad": "public"
+    },
+    "tiktok": true,
+    "telegram": true
+  }
+}

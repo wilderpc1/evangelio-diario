@@ -1,0 +1,7 @@
+{
+  "_nota": "Correcciones por fecha: titulo, color (morado, blanco, verde, rojo, rosa) o frase. Para fiestas propias del Perú (p. ej. Santa Rosa de Lima, 30 de agosto) carga además las lecturas en lecturas/AAAA-MM-DD.json, porque la fuente automática sigue el calendario universal.",
+  "2027-08-30": {
+    "titulo": "Santa Rosa de Lima, virgen — Patrona del Perú",
+    "color": "blanco"
+  }
+}

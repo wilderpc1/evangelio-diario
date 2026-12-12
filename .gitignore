@@ -1,0 +1,4 @@
+node_modules/
+salida/
+_site/
+.DS_Store

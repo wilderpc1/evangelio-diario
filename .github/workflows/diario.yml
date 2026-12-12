@@ -1,0 +1,104 @@
+name: Lecturas del día
+
+on:
+  schedule:
+    - cron: "0 2 * * *"    # 21:00 hora de Lima → vista previa de MAÑANA a tu Telegram
+    - cron: "10 10 * * *"  # 05:10 hora de Lima → genera y publica HOY en las redes
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha AAAA-MM-DD (vacío = hoy en Lima)"
+        required: false
+      publicar:
+        description: "¿Publicar en redes?"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lecturas
+  cancel-in-progress: false
+
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    env:
+      TZ: America/Lima
+      URL_PUBLICA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      META_TOKEN: ${{ secrets.META_TOKEN }}
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Decidir fecha y modo
+        id: modo
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
+            echo "fecha=$(date -d tomorrow +%F)" >> "$GITHUB_OUTPUT"; echo "publicar=no" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "fecha=$(date +%F)" >> "$GITHUB_OUTPUT"; echo "publicar=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "fecha=${{ inputs.fecha || '' }}" >> "$GITHUB_OUTPUT"
+            [ -z "${{ inputs.fecha }}" ] && echo "fecha=$(date +%F)" >> "$GITHUB_OUTPUT"
+            echo "publicar=${{ inputs.publicar && 'si' || 'no' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          pip install --quiet edge-tts
+
+      - name: Generar diseños y videos
+        run: node src/index.js --fecha=${{ steps.modo.outputs.fecha }}
+
+      - name: Guardar copia descargable (7 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: lecturas-${{ steps.modo.outputs.fecha }}
+          path: salida/
+          retention-days: 7
+
+      - name: Vista previa a Telegram
+        if: steps.modo.outputs.publicar == 'no'
+        run: node src/index.js --fecha=${{ steps.modo.outputs.fecha }} --solo-publicar --solo=telegram
+
+      # Instagram y Facebook descargan los archivos desde una URL pública: se usan GitHub Pages.
+      - name: Preparar archivos públicos
+        if: steps.modo.outputs.publicar == 'si'
+        run: mkdir -p _site && cp -r salida/* _site/ && echo "Lecturas del día" > _site/index.html
+      - uses: actions/configure-pages@v5
+        if: steps.modo.outputs.publicar == 'si'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.modo.outputs.publicar == 'si'
+        with: { path: _site }
+      - id: pages
+        if: steps.modo.outputs.publicar == 'si'
+        uses: actions/deploy-pages@v4
+
+      - name: Publicar en redes
+        if: steps.modo.outputs.publicar == 'si'
+        run: |
+          sleep 60   # da tiempo a que GitHub Pages sirva los archivos nuevos
+          node src/index.js --fecha=${{ steps.modo.outputs.fecha }} --solo-publicar
