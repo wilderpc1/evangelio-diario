@@ -160,7 +160,7 @@ App web para todo tipo de video, independiente del envío diario: idea con IA, m
 
 - **En línea:** <https://wilderpc1.github.io/evangelio-diario/editor/>. Al cambiar `editor/` en `main` se publica al momento, sin enviar nada a las redes (`.github/workflows/editor.yml`).
 - **En tu computadora:** `npm run editor` y abre <http://localhost:8080>. **Pruebas:** `npm run probar-editor`.
-- **Vender:** completa `VENTA` en `editor/js/config.js` (precio y enlace de pago) para mostrar la sección de compra. La app no controla quién pagó: no tiene cuentas ni servidor.
+- **Vender:** cuentas, minutos de prueba, planes y pagos por Yape o enlace de tarjeta. Está apagado hasta completar `CUENTAS` en `editor/js/config.js`; los pasos están en `editor/supabase/LEEME.md`.
 - **Claves de IA:** cada persona pone la suya en **Ajustes**; se guardan solo en su navegador.
 - **Cambiar el nombre:** `editor/js/config.js`, `editor/manifest.webmanifest` y los textos de `editor/index.html`.
 - Usa [Mediabunny](https://mediabunny.dev) (licencia MPL-2.0, incluida en `editor/lib/`).

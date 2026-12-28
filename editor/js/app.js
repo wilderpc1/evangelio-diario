@@ -1,4 +1,5 @@
-import { NOMBRE, VENTA } from './config.js';
+import { NOMBRE } from './config.js';
+import * as C from './cuenta.js';
 import * as T from './texto.js';
 import * as IA from './ia.js';
 import * as M from './motor.js';
@@ -32,6 +33,8 @@ function fallo(e) {
   if (e.name === 'AbortError') return;
   console.error(e); aviso(e.message || 'Algo salió mal.', true);
   if (e.faltaClave) abrirAjustes(e.message);
+  if (e.faltaCuenta) abrirCuenta('entrar', e.message);
+  if (e.sinSaldo) abrirCuenta('planes', 'Este video dura más que los minutos que te quedan.');
 }
 /** Ejecuta una tarea larga mostrando avance en el propio botón. */
 async function tarea(b, texto, fn) {
@@ -44,9 +47,9 @@ async function tarea(b, texto, fn) {
 // ---------- Estado ----------
 const MODOS = { idea: ['Video nuevo', 'Guion'], montaje: ['Montaje', 'Tomas'], editar: ['Grabación mejorada', 'Cortes'], subtitulos: ['Video con subtítulos', 'Video'], cortar: ['Clips', 'Clips'] };
 const porEscenas = () => E.modo === 'idea' || E.modo === 'montaje';
-const nuevo = (modo) => ({ id: `p${Date.now().toString(36)}${Math.floor(performance.now() * 1000 % 1e6).toString(36)}`, modo, nombre: MODOS[modo][0], tab: 0, tareas: new Set(), abiertos: new Set(), video: null, audio: null, frases: [], escenas: [], clips: [], clip: 0, silencios: modo === 'editar', corte: 0.35, fuera: new Set(), recorte: null,
+const nuevo = (modo) => ({ id: `p${Date.now().toString(36)}${Math.floor(performance.now() * 1000 % 1e6).toString(36)}`, modo, nombre: MODOS[modo][0], tab: 0, tareas: new Set(), abiertos: new Set(), video: null, audio: null, frases: [], escenas: [], clips: [], clip: 0, silencios: modo === 'editar', corte: 0.35, fuera: new Set(), recorte: null, maximo: 0,
   estilo: { ...estiloBase(), ...(modo === 'cortar' || modo === 'editar' || modo === 'subtitulos' ? { transicion: 'corte' } : {}) }, logo: null, musica: null, pista: '', musicaArchivo: null, nombreMusica: '', volMusica: 0.18, volVideo: 1,
-  idea: '', tipo: TIPOS[0], tono: 'cercano y directo', segundos: 40, guion: '', descripcion: '', motorVoz: 'gemini', voz: 'Kore', lado: 1080, resultados: [], atras: [], adelante: [] });
+  idea: '', tipo: TIPOS[0], tono: 'cercano y directo', segundos: 45, guion: '', descripcion: '', motorVoz: 'gemini', voz: 'Kore', lado: 1080, resultados: [], atras: [], adelante: [] });
 let E = nuevo('idea');
 
 /** Partes del video original que quedan, dentro de [a,b]. */
@@ -73,7 +76,7 @@ function construir(clip = E.clips[E.clip]) {
     }
     palabras = T.palabrasDe(frases);
   } else if (E.video) {
-    const [a, b] = E.modo === 'cortar' && clip ? [clip.ini, clip.fin] : E.recorte, ts = tramos(a, b);
+    const [a, b] = E.modo === 'cortar' && clip ? [clip.ini, clip.fin] : E.recorte, ts = T.limitarTramos(tramos(a, b), E.modo === 'cortar' ? 0 : E.maximo);
     for (const s of ts) { segs.push({ ini: t, dur: s.fin - s.ini, sonido: true, corte: true, visual: { tipo: 'video', medio: E.video, desde: s.ini } }); t += s.fin - s.ini; }
     palabras = T.mapearPalabras(T.palabrasDe(E.frases), ts);
     if (E.modo === 'cortar') est.titulo = clip?.titulo || '';
@@ -103,7 +106,7 @@ function pintarTira() {
 // ---------- Deshacer y guardar ----------
 const ids = new WeakMap(); let cuenta = 0;
 const idDe = (o) => { if (!o) return 0; if (!ids.has(o)) ids.set(o, ++cuenta); return ids.get(o); };
-const CAMPOS = ['estilo', 'silencios', 'corte', 'recorte', 'clip', 'volMusica', 'volVideo', 'nombreMusica', 'pista', 'motorVoz', 'voz', 'idea', 'tipo', 'tono', 'segundos', 'guion', 'descripcion', 'lado', 'nombre', 'opClips', 'clipsTocados'];
+const CAMPOS = ['estilo', 'silencios', 'corte', 'recorte', 'maximo', 'clip', 'volMusica', 'volVideo', 'nombreMusica', 'pista', 'motorVoz', 'voz', 'idea', 'tipo', 'tono', 'segundos', 'guion', 'descripcion', 'lado', 'nombre', 'opClips', 'clipsTocados'];
 const plano = () => JSON.parse(JSON.stringify({ ...Object.fromEntries(CAMPOS.map((k) => [k, E[k]])), frases: E.frases, clips: E.clips, fuera: [...E.fuera],
   escenas: E.escenas.map((s) => ({ ...s, medio: idDe(s.medio), voz: idDe(s.voz), vozBlob: undefined })) }));
 const foto = () => { const p = plano(); return { firma: JSON.stringify([{ ...p, idea: 0, guion: 0, descripcion: 0, nombre: 0 }, idDe(E.musica), idDe(E.logo)]), p, escenas: E.escenas.map((s) => ({ ...s })), musica: E.musica, musicaArchivo: E.musicaArchivo, logo: E.logo }; };
@@ -238,6 +241,26 @@ function analizar() {
   de.analisis.catch((e) => { de.analisis = null; if (de === E) fallo(e); });
   return de.analisis;
 }
+/** Lista de tiempos frecuentes más un campo libre. */
+function selectorTiempo(texto, valor, alCambiar, { libre = '', tope = 600 } = {}) {
+  const fijos = [15, 20, 30, 45, 60, 90, 120, 180], ops = [...(libre ? [[0, libre]] : []), ...fijos.map((n) => [n, n < 60 ? `${n} segundos` : n % 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : `${n / 60} ${n === 60 ? 'minuto' : 'minutos'}`]), ['otro', 'Otro tiempo…']];
+  const propio = valor > 0 && !fijos.includes(valor), caja = h('div', { class: 'dos' });
+  const campoLibre = h('input', { inputMode: 'numeric', value: valor ? T.aReloj(valor).replace('.0', '') : '', placeholder: 'Por ejemplo 1:15', onchange: (e) => { const v = Math.round(T.aSegundos(e.target.value)); if (!(v >= 5 && v <= tope)) { aviso(`Escribe un tiempo entre 5 segundos y ${tope / 60} minutos, por ejemplo 0:40.`, true); return; } alCambiar(v); } });
+  const l = campo('Minutos:segundos', campoLibre); l.hidden = !propio;
+  caja.append(elegir(texto, ops, propio ? 'otro' : valor, (v) => { l.hidden = v !== 'otro'; if (v === 'otro') campoLibre.focus(); else alCambiar(+v); }), l); return caja;
+}
+/** Estira o acorta las escenas para llegar al tiempo pedido, sin tocar la voz. */
+function ajustarEscenas(total) {
+  const r = T.repartirDuracion(E.escenas.map((s) => {
+    const dur = duracionEscena(s), v = s.medio?.tipo === 'video' && (s.sonido || E.modo === 'montaje'), voz = s.voz ? s.voz.duration + 0.25 : 0;
+    return v ? { dur, min: Math.min(dur, Math.max(1, voz)), max: Math.max(dur, s.medio.dur - s.desde) } : voz ? { dur, min: dur, max: dur } : { dur, min: 1, max: 60 };
+  }), total);
+  E.escenas.forEach((s, i) => { if (s.medio?.tipo === 'video' && (s.sonido || E.modo === 'montaje')) s.hasta = Math.min(s.medio.dur, s.desde + r[i]); else if (!s.voz) s.dur = r[i]; });
+  const fin = E.escenas.reduce((a, s) => a + duracionEscena(s), 0); pintar(); refrescar(true);
+  if (Math.abs(fin - total) > 0.6) aviso(`Lo más cerca que se puede es ${T.aReloj(fin)}: ${fin > total ? 'la voz y las tomas no se pueden acortar más' : 'no hay más material para alargar'}.`); else aviso(`Listo: tu video dura ${T.aReloj(fin)}.`);
+}
+const tiempoTotal = () => selectorTiempo('Duración total del video', Math.round(E.escenas.reduce((a, s) => a + duracionEscena(s), 0)), ajustarEscenas);
+const tiempoMaximo = () => selectorTiempo('Duración máxima', E.maximo, (v) => { E.maximo = v; pintar(); refrescar(true); }, { libre: 'Completa', tope: 7200 });
 const infoVideo = () => h('div', { class: 'fila' }, nota(`${E.video.nombre} · ${T.aReloj(E.video.dur)} · ${E.video.w}×${E.video.h}`), suave('Usar otro video', () => iniciar(E.modo)));
 const esperando = () => E.video.audio && !E.audio && h('p', { class: 'nota ojo', id: 'analizando' }, 'Analizando el sonido…');
 
@@ -255,7 +278,7 @@ function controlSilencios() {
 }
 function panelCortes() {
   const lista = E.silencios && E.audio && E.video.audio ? tramos(...E.recorte, true) : [];
-  return [infoVideo(), esperando(), selectorFormato(), !E.video.audio && nota('Este video no tiene sonido, así que no hay pausas que detectar.'), recorte(), ...controlSilencios(),
+  return [infoVideo(), esperando(), selectorFormato(), !E.video.audio && nota('Este video no tiene sonido, así que no hay pausas que detectar.'), recorte(), tiempoMaximo(), ...controlSilencios(),
     casilla('Acercamiento suave en cortes alternos', E.estilo.zoom, est('zoom')),
     lista.length > 1 && h('h2', null, `${lista.length} partes con voz`), lista.length > 1 && nota('Toca una parte para quitarla o devolverla.'),
     lista.length > 1 && h('div', { class: 'chips cortes' }, lista.map((s) => h('button', { type: 'button', 'aria-pressed': String(!E.fuera.has(s.id)), onclick: (e) => {
@@ -264,7 +287,7 @@ function panelCortes() {
     } }, `${T.aReloj(s.ini)} – ${T.aReloj(s.fin)}`))),
     boton('Seguir con los subtítulos', () => { E.tab = 1; pintar(); })];
 }
-const panelVideo = () => [infoVideo(), esperando(), selectorFormato(), recorte(), boton('Agregar subtítulos', () => { E.tab = 1; pintar(); })];
+const panelVideo = () => [infoVideo(), esperando(), selectorFormato(), recorte(), tiempoMaximo(), boton('Agregar subtítulos', () => { E.tab = 1; pintar(); })];
 
 async function asegurarTranscripcion(avance, señal) {
   if (!E.video.audio) throw new Error('Este video no tiene sonido para transcribir.');
@@ -277,7 +300,7 @@ function panelClips() {
   const op = E.opClips ||= { cantidad: 5, segundos: 45 };
   const partir = () => { E.clipsTocados = true; E.clips = T.partesIguales(E.video.dur, op.segundos, E.audio?.rms, E.audio?.paso).map((c, i) => ({ ...c, titulo: '', motivo: `Parte ${i + 1}`, sel: true })); E.clip = 0; pintar(); refrescar(true); };
   return [infoVideo(), esperando(), selectorFormato(),
-    h('div', { class: 'dos' }, elegir('Duración de cada clip', [[20, '20 segundos'], [30, '30 segundos'], [45, '45 segundos'], [60, '1 minuto'], [90, '1 minuto y medio']], op.segundos, (v) => { op.segundos = +v; }),
+    h('div', { class: 'dos' }, selectorTiempo('Duración de cada clip', op.segundos, (v) => { op.segundos = v; }),
       elegir('Clips que busca la IA', [3, 5, 8, 12].map((n) => [n, `Hasta ${n}`]), op.cantidad, (v) => { op.cantidad = +v; })),
     h('div', { class: 'fila' }, boton('Buscar los mejores momentos', (e) => tarea(e.currentTarget, 'Transcribiendo', async (av, se, vigente) => {
       const f = E.frases.length ? E.frases : await asegurarTranscripcion(av, se), c = await IA.buscarMomentos(f, E.video.dur, op);
@@ -300,7 +323,7 @@ function panelGuion() {
   const conIa = [
     campo('¿De qué trata tu video?', h('textarea', { value: E.idea, placeholder: 'Por ejemplo: presentar mi cafetería y la promoción de desayunos de esta semana', oninput: (e) => { E.idea = e.target.value; programarGuardado(); } })),
     h('div', { class: 'dos' }, elegir('Tipo de video', TIPOS.map((t) => [t, t]), E.tipo, (v) => { E.tipo = v; }), elegir('Tono', [...new Set([E.tono, 'cercano y directo', 'enérgico y convincente', 'inspirador', 'educativo y claro', 'divertido', 'serio y profesional', 'reflexivo y sereno'])].map((t) => [t, t[0].toUpperCase() + t.slice(1)]), E.tono, (v) => { E.tono = v; }),
-      elegir('Duración', [[20, '20 segundos'], [40, '40 segundos'], [60, '1 minuto'], [90, '1 minuto y medio'], [180, '3 minutos']], E.segundos, (v) => { E.segundos = +v; })),
+      selectorTiempo('Duración', E.segundos, (v) => { E.segundos = v; })),
     selectorFormato(),
     boton('Escribir guion con IA', (e) => tarea(e.currentTarget, 'Escribiendo', async (_, __, vigente) => {
       if (E.idea.trim().length < 5) throw new Error('Cuéntame primero de qué trata tu video.');
@@ -312,7 +335,7 @@ function panelGuion() {
         suave('Dividir en escenas', () => { const x = T.dividirGuion(E.guion); if (x.length) poner(x.map((texto) => ({ texto }))); else aviso('Pega primero tu guion.', true); }))),
   ];
   if (!E.escenas.length) return conIa;
-  return [selectorFormato(), h('h2', null, `${E.escenas.length} ${E.escenas.length === 1 ? 'escena' : 'escenas'}`), ...E.escenas.map(tarjetaEscena),
+  return [selectorFormato(), tiempoTotal(), h('h2', null, `${E.escenas.length} ${E.escenas.length === 1 ? 'escena' : 'escenas'}`), ...E.escenas.map(tarjetaEscena),
     suave('Añadir escena', () => { E.escenas.push(escena('', E.escenas.length)); pintar(); refrescar(true); }), h('h2', null, 'Voz'), controlVoz(),
     h('details', null, h('summary', null, 'Empezar con otro guion'), h('div', { style: 'display:grid;gap:16px' }, conIa.slice(0, 2), conIa.slice(3)))];
 }
@@ -328,7 +351,7 @@ function panelMontaje() {
   };
   const vacio = !E.escenas.length, txt = h('span', null, vacio ? 'Elige tus fotos y videos' : 'Añadir fotos y videos'), entrada = h('input', { type: 'file', multiple: true, accept: 'image/*,video/*,.mkv,.mov', onchange: (e) => e.target.files.length && recibir(e.target.files) });
   if (vacio) { const z = h('label', { class: 'soltar', ondragover: (e) => { e.preventDefault(); z.classList.add('sobre'); }, ondragleave: () => z.classList.remove('sobre'), ondrop: (e) => { e.preventDefault(); recibir(e.dataTransfer.files); } }, txt, nota('Puedes elegir varios a la vez. Luego los ordenas, recortas y les pones texto.'), entrada); return [selectorFormato(), z]; }
-  return [selectorFormato(), h('h2', null, `${E.escenas.length} ${E.escenas.length === 1 ? 'toma' : 'tomas'}`), ...E.escenas.map(tarjetaEscena), h('div', { class: 'fila' }, h('label', { class: 'boton archivo' }, txt, entrada), suave('Añadir texto con fondo', () => { E.escenas.push(escena('Escribe aquí tu texto', E.escenas.length)); pintar(); refrescar(true); })), h('h2', null, 'Voz'), controlVoz()];
+  return [selectorFormato(), tiempoTotal(), h('h2', null, `${E.escenas.length} ${E.escenas.length === 1 ? 'toma' : 'tomas'}`), ...E.escenas.map(tarjetaEscena), h('div', { class: 'fila' }, h('label', { class: 'boton archivo' }, txt, entrada), suave('Añadir texto con fondo', () => { E.escenas.push(escena('Escribe aquí tu texto', E.escenas.length)); pintar(); refrescar(true); })), h('h2', null, 'Voz'), controlVoz()];
 }
 const abrirArchivo = (f) => (f.type.startsWith('video') || /\.(mkv|mov|mp4|webm)$/i.test(f.name || '') ? abrirMedio(f) : abrirFoto(f));
 function conMedio(s, m) { s.medio = m; s.desde = 0; s.hasta = m?.dur || 0; if (m?.tipo !== 'video') s.sonido = false; }
@@ -375,7 +398,7 @@ function tarjetaEscena(s, i) {
     }), s.medio ? suave('Quitar', () => ponerMedio(null)) : suave('Cambiar color', () => { s.i = (s.i + 1) % PALETAS.length; refrescar(true); vista.ir(vista.p.segs[i].ini + Math.min(0.7, vista.p.segs[i].dur / 2)); })),
     esVideo && camposTiempo(s.desde, s.hasta, (k, v) => { const r = [s.desde, s.hasta]; r[k] = T.limitar(v, 0, s.medio.dur); const ok = r[1] - r[0] >= 0.3; if (ok) [s.desde, s.hasta] = r; listo(); return ok; }),
     esVideo && s.medio.audio && casilla('Usar el sonido del video', s.sonido, (v) => { s.sonido = v; listo(); }),
-    !esVideo && !s.voz && deslizar(`Duración: ${duracionEscena(s).toFixed(1)} s`, 1, 15, 0.5, duracionEscena(s), (v) => { s.dur = v; tarjeta.querySelector('input[type=range]').parentElement.firstChild.data = `Duración: ${v.toFixed(1)} s`; refrescar(); }),
+    !esVideo && !s.voz && deslizar(`Duración: ${duracionEscena(s).toFixed(1)} s`, 1, Math.max(15, Math.ceil(duracionEscena(s))), 0.5, duracionEscena(s), (v) => { s.dur = v; tarjeta.querySelector('input[type=range]').parentElement.firstChild.data = `Duración: ${v.toFixed(1)} s`; refrescar(); }),
     h('div', { class: 'fila' }, suave('Generar voz', (e) => tarea(e.currentTarget, 'Generando', async (_, __, vigente) => { if (!s.texto.trim()) throw new Error('Escribe el texto de la escena.'); await vozIa(s); if (vigente()) listo(); })), suave('Grabar mi voz', (e) => grabar(s, e.currentTarget)),
       s.voz && suave('Quitar voz', () => { s.voz = s.vozBlob = null; s.vozDe = ''; listo(); }), estado),
     h('details', null, h('summary', null, 'Crear imagen con IA'), h('div', { style: 'display:grid;gap:10px' }, h('textarea', { 'aria-label': 'Descripción de la imagen', value: s.imagen, placeholder: 'Describe la imagen', oninput: (e) => { s.imagen = e.target.value; programarGuardado(); } }),
@@ -450,8 +473,8 @@ function panelExportar() {
     crear.disabled = true; barra.hidden = cancelar.hidden = false; const t0 = performance.now(); document.querySelector('.mesa .pestanas').inert = true;
     try {
       for (let i = 0; i < clips.length; i++) {
-        const p = construir(clips[i] || undefined);
-        const r = await M.exportar(p, { lado: E.lado, señal: ab.signal, avance: (x) => { const g = (i + x) / clips.length; barra.value = g; const falta = g > 0.05 ? ((performance.now() - t0) / 1000 / g) * (1 - g) : 0; texto.textContent = `${clips.length > 1 ? `Clip ${i + 1} de ${clips.length} · ` : ''}${Math.round(g * 100)} %${falta > 1 ? ` · faltan unos ${falta > 90 ? `${Math.round(falta / 60)} min` : `${Math.ceil(falta)} s`}` : ''}. Deja esta pantalla abierta.`; } });
+        const p = construir(clips[i] || undefined), permiso = C.activas() ? await C.reservar(p.dur) : null; let bien = false;
+        const r = await M.exportar(p, { lado: E.lado, señal: ab.signal, avance: (x) => { const g = (i + x) / clips.length; barra.value = g; const falta = g > 0.05 ? ((performance.now() - t0) / 1000 / g) * (1 - g) : 0; texto.textContent = `${clips.length > 1 ? `Clip ${i + 1} de ${clips.length} · ` : ''}${Math.round(g * 100)} %${falta > 1 ? ` · faltan unos ${falta > 90 ? `${Math.round(falta / 60)} min` : `${Math.ceil(falta)} s`}` : ''}. Deja esta pantalla abierta.`; } }).then((x) => { bien = true; return x; }).finally(() => { if (permiso) C.cerrar(permiso, bien).catch(() => {}).then(verSaldo); });
         if (de !== E) return;
         const nombre = `${(E.modo === 'cortar' && p.estilo.titulo || E.nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'video'}${clips.length > 1 ? `-${i + 1}` : ''}.${r.ext}`;
         E.resultados.push({ ...r, nombre, url: URL.createObjectURL(r.blob) }); lista.append(resultado(E.resultados.at(-1)));
@@ -459,9 +482,16 @@ function panelExportar() {
       texto.textContent = '¡Listo! Descarga tu video y publícalo.';
     } catch (e) { texto.textContent = e.name === 'AbortError' ? 'Exportación cancelada.' : ''; if (de === E) fallo(e); } finally { exportando = null; crear.disabled = false; barra.hidden = cancelar.hidden = true; document.querySelector('.mesa .pestanas').inert = false; }
   }, { disabled: !clips.length });
+  const saldo = nota(''); saldo.hidden = !C.activas();
+  const verSaldo = async () => {
+    if (!C.activas()) return; const usa = clips.reduce((a, c) => a + Math.ceil(construir(c || undefined).dur), 0);
+    if (!C.conSesion()) { saldo.textContent = 'Entra o crea tu cuenta gratis para descargar tu video.'; return; }
+    try { const a = await C.acceso(); saldo.textContent = a.disponible === null ? 'Tu plan no tiene límite de minutos.' : `Usará ${T.aReloj(usa)} de los ${T.aReloj(a.disponible)} que te quedan.`; saldo.className = `nota ${a.disponible !== null && a.disponible < usa ? 'ojo' : ''}`; } catch (e) { saldo.textContent = e.message; }
+  };
+  verSaldo(); E.verSaldo = verSaldo;
   const lista = h('div', { style: 'display:grid;gap:16px' }, E.resultados.map(resultado));
   return [chips('Calidad', [[1080, 'Alta, 1080p'], [720, 'Rápida, 720p']], E.lado, (v) => { E.lado = v; anotar(); }), selectorFormato(), !clips.length && nota('Marca al menos un clip en la pestaña Clips.', 'ojo'),
-    h('div', { class: 'fila' }, crear, cancelar), barra, texto, lista,
+    saldo, h('div', { class: 'fila' }, crear, cancelar), barra, texto, lista,
     E.modo === 'idea' && E.descripcion && h('div', { class: 'item' }, campo('Texto para publicar', h('textarea', { value: E.descripcion, oninput: (e) => { E.descripcion = e.target.value; programarGuardado(); } })), suave('Copiar', () => navigator.clipboard.writeText(E.descripcion).then(() => aviso('Texto copiado.'), () => aviso('No se pudo copiar. Selecciónalo a mano.', true))))];
 }
 function resultado(r) {
@@ -482,6 +512,57 @@ $('guardar-claves').onclick = async () => {
   s.textContent = msj.join(' ') || 'Claves borradas de este navegador.'; b.disabled = false;
 };
 
+// ---------- Cuenta y suscripción ----------
+const soles = (n) => `S/ ${Number(n).toFixed(2).replace('.00', '')}`;
+const minutosPlan = (p) => (p.minutos ? `${p.minutos} minutos de video cada ${p.dias} días` : 'Videos sin límite de minutos');
+const botonCuenta = () => { $('abrir-cuenta').hidden = !C.activas(); $('abrir-cuenta').textContent = C.conSesion() ? 'Mi cuenta' : 'Entrar'; };
+async function abrirCuenta(vista = C.conSesion() ? 'saldo' : 'entrar', motivo = '') {
+  const c = $('cuenta-vista'), poner = (...x) => c.replaceChildren(...x.filter(Boolean)), ir = (v, m) => () => abrirCuenta(v, m), msj = h('p', { class: 'nota ojo', role: 'status' }, motivo); if (!$('cuenta').open) $('cuenta').showModal();
+  const formulario = (titulo, campos, accion, enviar, ...extra) => h('form', { onsubmit: async (e) => { e.preventDefault(); const b = e.target.querySelector('.boton'); b.disabled = true; msj.textContent = ''; try { await enviar(Object.fromEntries(new FormData(e.target))); } catch (x) { msj.textContent = x.message; } b.disabled = false; } }, h('h2', null, titulo), msj, ...campos, h('button', { class: 'boton' }, accion), ...extra);
+  const correo = campo('Correo', h('input', { type: 'email', name: 'correo', required: true, autocomplete: 'email', value: C.correo() })), clave = (nueva) => campo(nueva ? 'Crea una contraseña (8 o más caracteres)' : 'Contraseña', h('input', { type: 'password', name: 'clave', required: true, minLength: nueva ? 8 : 1, autocomplete: nueva ? 'new-password' : 'current-password' }));
+  const dentro = () => { botonCuenta(); E.verSaldo?.(); return abrirCuenta('saldo'); };
+  if (vista === 'entrar') c.replaceChildren(formulario('Entra a tu cuenta', [correo, clave()], 'Entrar', async (d) => { await C.entrar(d.correo.trim(), d.clave); await dentro(); }, suave('Crear cuenta gratis', ir('crear')), suave('Olvidé mi contraseña', ir('olvide'))));
+  else if (vista === 'crear') c.replaceChildren(formulario('Crea tu cuenta gratis', [correo, clave(true)], 'Crear cuenta', async (d) => { if (await C.registrar(d.correo.trim(), d.clave)) await dentro(); else abrirCuenta('entrar', 'Te enviamos un correo. Abre el enlace para activar tu cuenta y luego entra.'); }, suave('Ya tengo cuenta', ir('entrar'))));
+  else if (vista === 'olvide') c.replaceChildren(formulario('Recupera tu contraseña', [correo], 'Enviarme el enlace', async (d) => { await C.olvidar(d.correo.trim()); abrirCuenta('entrar', 'Si ese correo tiene cuenta, recibirás un enlace para cambiar la contraseña.'); }, suave('Volver', ir('entrar'))));
+  else if (vista === 'clave') c.replaceChildren(formulario('Elige una contraseña nueva', [clave(true)], 'Guardar', async (d) => { await C.cambiarClave(d.clave); await dentro(); }));
+  else {
+    poner(h('h2', null, 'Un momento…'));
+    try {
+      if (vista === 'saldo') {
+        const a = await C.acceso(), parte = a.tope ? Math.min(100, (a.usado / a.tope) * 100) : 0;
+        poner(h('h2', null, a.plan ? `Plan ${a.plan}` : 'Minutos de prueba'), msj, nota(C.correo()),
+          h('p', { class: 'yape' }, a.disponible === null ? 'Sin límite' : `${T.aReloj(a.disponible).replace('.0', '')} disponibles`), a.tope !== null && h('span', { class: 'saldo', role: 'img', 'aria-label': `${Math.round(parte)} % usado` }, h('i', { style: `width:${parte}%` })),
+          a.vence && nota(`Tu suscripción dura hasta el ${new Date(a.vence).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}.`), a.pendiente && nota('Tu pago está en revisión. Te activaremos el plan al confirmarlo.', 'ojo'), nota('Solo cuentan los minutos de los videos que terminas de crear. Editar no gasta.'),
+          !a.pendiente && boton(a.plan ? 'Renovar o cambiar de plan' : 'Ver planes', ir('planes')), a.admin && suave('Revisar pagos', ir('admin')), suave('Cerrar sesión', async () => { await C.salir(); botonCuenta(); E.verSaldo?.(); $('cuenta').close(); }));
+      } else if (vista === 'planes') {
+        const { planes, ajustes } = await C.planes();
+        poner(h('h2', null, 'Elige tu plan'), msj, ...(planes.length ? planes.map((p) => h('div', { class: 'plan' }, h('b', null, p.nombre), h('strong', null, soles(p.precio)), h('span', null, minutosPlan(p)), boton('Elegir', () => (C.conSesion() ? vistaPago(p, ajustes) : abrirCuenta('crear', 'Crea tu cuenta para suscribirte.'))))) : [nota('Los planes estarán disponibles muy pronto.')]), suave('Volver', ir()));
+      } else if (vista === 'admin') {
+        const l = await C.porRevisar();
+        poner(h('h2', null, 'Pagos por revisar'), msj, nota('Antes de aprobar, busca el número de operación en tu Yape o en tu pasarela y compara el monto.'), ...(l.length ? l.map((p) => {
+          const decidir = (si) => async (e) => { e.currentTarget.parentElement.querySelectorAll('button').forEach((b) => { b.disabled = true; }); try { await C.revisar(p.id, si); abrirCuenta('admin', si ? 'Plan activado.' : 'Pago rechazado.'); } catch (x) { abrirCuenta('admin', x.message); } };
+          return h('div', { class: 'item' }, h('b', null, p.correo), h('span', null, `${p.plan} · ${soles(p.monto)} · ${p.metodo === 'yape' ? 'Yape' : 'Tarjeta'}`), h('span', null, `Operación ${p.operacion} · ${new Date(p.creado).toLocaleString('es')}`), h('div', { class: 'fila' }, boton('Aprobar', decidir(true)), suave('Rechazar', decidir(false))));
+        }) : [nota('No hay pagos pendientes.')]), suave('Volver', ir('saldo')));
+      }
+    } catch (e) { if (e.faltaCuenta) { botonCuenta(); abrirCuenta('entrar', e.message); } else poner(h('h2', null, 'No se pudo abrir'), nota(e.message), boton('Reintentar', ir(vista))); }
+  }
+}
+function vistaPago(p, aj) {
+  const c = $('cuenta-vista'), zona = h('div', { style: 'display:grid;gap:12px' }), msj = h('p', { class: 'nota ojo', role: 'status' }), op = h('input', { name: 'op', required: true, minLength: 4, maxLength: 40, autocomplete: 'off', placeholder: 'Aparece en tu comprobante' }), medios = [aj.yape_numero && ['yape', 'Yape'], /^https:\/\//.test(aj.enlace_tarjeta) && ['tarjeta', 'Tarjeta']].filter(Boolean); let metodo = medios[0]?.[0];
+  if (!metodo) { c.replaceChildren(h('h2', null, p.nombre), nota(`Los pagos se activarán pronto.${aj.contacto ? ` Escríbenos: ${aj.contacto}` : ''}`), suave('Volver', () => abrirCuenta('planes'))); return; }
+  const ver = () => zona.replaceChildren(...(metodo === 'yape' ? [h('span', null, `1. Yapea ${soles(p.precio)} a este número:`), h('p', { class: 'yape' }, aj.yape_numero), nota(`A nombre de ${aj.yape_titular}`)] : [h('span', null, `1. Paga ${soles(p.precio)} con tu tarjeta en la página segura:`), h('a', { class: 'boton', href: aj.enlace_tarjeta, target: '_blank', rel: 'noopener' }, 'Pagar con tarjeta')])); ver();
+  c.replaceChildren(h('form', { onsubmit: async (e) => { e.preventDefault(); const b = e.submitter; b.disabled = true; try { await C.pagar(p.id, metodo, op.value); abrirCuenta('saldo', 'Recibimos tu pago. Lo revisaremos y activaremos tu plan.'); } catch (x) { msj.textContent = x.message; b.disabled = false; } } },
+    h('h2', null, `${p.nombre}, ${soles(p.precio)}`), nota(`${minutosPlan(p)}. No se renueva solo: pagas de nuevo cuando quieras seguir.`), chips('¿Cómo pagas?', medios, metodo, (v) => { metodo = v; ver(); }), zona, campo('2. Escribe el número de operación', op), msj, h('button', { class: 'boton' }, 'Enviar para activar'), suave('Volver', () => abrirCuenta('planes'))));
+}
+$('abrir-cuenta').onclick = () => abrirCuenta(); $('cuenta').querySelector('.cerrar').onclick = () => $('cuenta').close(); botonCuenta();
+if (C.activas()) {
+  C.desdeEnlace().then((t) => { if (!t) return; botonCuenta(); if (t === 'recovery') abrirCuenta('clave'); else if (t === 'error') abrirCuenta('entrar', 'Ese enlace ya venció. Pide uno nuevo.'); else abrirCuenta('saldo', 'Tu cuenta está activa.'); }).catch(fallo);
+  C.planes().then(({ planes, ajustes }) => {
+    if (!planes.length) return; $('precios').hidden = false; $('precio-prueba').textContent = `Crea tu cuenta y descarga hasta ${T.aReloj(ajustes.segundos_prueba).replace('.0', '')} minutos de video gratis, sin tarjeta.`;
+    $('lista-planes').replaceChildren(...planes.map((p) => h('div', { class: 'plan' }, h('b', null, p.nombre), h('span', null, p.detalle), h('strong', null, soles(p.precio)), h('span', null, minutosPlan(p)), boton('Elegir', () => (C.conSesion() ? abrirCuenta('planes') : abrirCuenta('crear'))))));
+  }).catch(() => {});
+}
+
 // ---------- Navegación ----------
 function preparar(modo) {
   exportando?.abort(); grabando?.r.stop(); clearTimeout(relojRef); clearTimeout(relojFoto); relojFoto = null; E.tareas.forEach((a) => a.abort()); vista.pausar(); vista.p = null; limpiarResultados(); E.abiertos.forEach(M.cerrarVideo);
@@ -501,7 +582,8 @@ async function iniciar(modo, plantilla) {
 const mostrar = (en) => { $('estudio').hidden = !en; $('inicio').hidden = en; document.body.classList.toggle('editando', en); scrollTo(0, 0); };
 let actual = '';
 async function ruta() {
-  const x = location.hash.slice(1), m = x.match(/^estudio-(\w+)$/)?.[1], id = x.match(/^proyecto-(\w+)$/)?.[1];
+  const x = location.hash.slice(1); if (/access_token=|error_description=/.test(x)) return;
+  const m = x.match(/^estudio-(\w+)$/)?.[1], id = x.match(/^proyecto-(\w+)$/)?.[1];
   if (MODOS[m]) { if (actual !== `nuevo-${m}`) await iniciar(m); return; }
   if (id) { if (actual !== id) { await salir(); actual = id; mostrar(true); await abrirProyecto(id); } return; }
   if (actual) { actual = ''; await salir(); preparar('idea'); }
@@ -523,7 +605,6 @@ addEventListener('beforeunload', (e) => { if (!$('estudio').hidden && (exportand
 document.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => iniciar(b.dataset.modo).catch(fallo); });
 document.querySelectorAll('[data-nombre]').forEach((e) => { e.textContent = NOMBRE; });
 document.title = `${NOMBRE}, editor de videos con IA`;
-if (VENTA.precio && /^https:\/\//.test(VENTA.enlace)) { $('comprar').hidden = false; $('venta-precio').textContent = VENTA.precio; $('venta-detalle').textContent = VENTA.detalle; $('venta-enlace').href = VENTA.enlace; }
 
 // ---------- Portada: la prueba y las plantillas usan el mismo motor que la app ----------
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -544,9 +625,11 @@ $('demo-texto').oninput = armarDemo;
 const visibles = new Set(), ojo = new IntersectionObserver((es) => es.forEach((x) => (x.isIntersecting ? visibles.add(x.target) : visibles.delete(x.target))));
 $('galeria').replaceChildren(...PLANTILLAS.map((p) => {
   const c = h('canvas', { width: 270, height: 480 }); c.muestra = { p: muestra(p.guion, p.estilo, p.paletas), capa: {} }; c.setAttribute('aria-hidden', 'true'); ojo.observe(c);
-  return h('button', { type: 'button', onclick: () => iniciar('idea', p).catch(fallo) }, c, h('b', null, p.nombre), h('span', null, p.tipo));
+  return h('button', { type: 'button', 'data-grupo': p.grupo, onclick: () => iniciar('idea', p).catch(fallo) }, c, h('b', null, p.nombre), h('span', null, p.tipo));
 }));
 ojo.observe($('demo'));
+const GRUPOS = ['Todas', ...new Set(PLANTILLAS.map((p) => p.grupo))];
+$('grupos').replaceChildren(...GRUPOS.map((g, i) => h('button', { type: 'button', 'aria-pressed': String(!i), onclick: (e) => { [...$('grupos').children].forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); [...$('galeria').children].forEach((b) => { b.hidden = i > 0 && b.dataset.grupo !== g; }); $('galeria').scrollTo({ left: 0 }); } }, g)));
 document.querySelectorAll('[data-mover]').forEach((b) => { b.onclick = () => $('galeria').scrollBy({ left: b.dataset.mover * 480, behavior: quieto ? 'auto' : 'smooth' }); });
 await cargarFuentes().catch(() => {});
 armarDemo(); $('galeria').querySelectorAll('canvas').forEach((c) => dibujar(c.getContext('2d'), c.muestra.p, 1.4, null, {}));

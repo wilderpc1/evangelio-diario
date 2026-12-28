@@ -65,7 +65,15 @@ section:not(.portada){padding:76px 24px}
 .preguntas details{border-bottom:1px solid var(--linea);padding:6px 0}
 .preguntas summary{font-size:19px;font-weight:600;padding:14px 0}
 .preguntas p{margin:0 0 18px;color:var(--gris);max-width:42em}
-.venta .ancho{grid-template-columns:1fr auto}
+.blanca .chips{margin-top:22px}.blanca .chips button{background:#fff;border-color:#c9c9d1}.blanca .chips [aria-pressed=true]{background:var(--negro);color:#fff;border-color:var(--negro)}
+.portada>.precios-caja{max-width:1200px;margin:auto}
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:10px}
+.plan{display:flex;flex-direction:column;gap:6px;padding:24px;border-radius:18px;background:#fff;color:var(--negro)}
+.plan b{font:700 24px "Space Grotesk",sans-serif}.plan strong{font:700 40px/1.1 "Space Grotesk",sans-serif}.plan .boton{margin-top:14px}
+#cuenta{max-height:calc(100dvh - 40px);overflow:auto}#cuenta .cerrar{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;background:none;font-size:28px}
+#cuenta-vista,#cuenta-vista form{display:flex;flex-direction:column;gap:14px}#cuenta-vista h2{font-size:28px;padding-right:44px}
+.saldo{display:block;height:12px;border-radius:6px;background:var(--sup2);overflow:hidden}.saldo i{display:block;height:100%;background:var(--coral)}
+.yape{font:700 30px "Space Grotesk",sans-serif;margin:0}
 footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:28px 24px;border-top:1px solid var(--sup2);max-width:1248px;margin:auto;font-weight:600}
 .proyectos{display:flex;gap:14px;overflow-x:auto;margin-top:26px;padding-bottom:10px}
 .proyecto{flex:none;width:176px}
@@ -140,7 +148,7 @@ dialog input{background:var(--fondo)!important}
 .prueba{grid-template-columns:1fr;gap:18px}.escenario{height:400px}#demo{max-height:400px}
 section:not(.portada){padding:52px 16px}
 .modos{grid-template-columns:1fr 1fr;gap:10px}.modos button{grid-column:span 1;padding:18px 16px}.modos .grande{grid-column:span 2;padding:22px 20px}.modos button:last-child{grid-column:span 2}.modos b{font-size:19px}.modos svg{margin-bottom:8px}
-.funciones,.preguntas,.venta .ancho{grid-template-columns:1fr;gap:24px}.galeria button{width:172px}
+.funciones,.preguntas{grid-template-columns:1fr;gap:24px}.galeria button{width:172px}
 #estudio{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
 body.editando .barra{display:none}
 .cinta{padding:8px 12px}.visor{top:0;z-index:6;background:var(--fondo);padding:4px 14px 10px;box-shadow:0 10px 16px -12px #000}
@@ -150,3 +158,5 @@ body.editando .barra{display:none}
 .frase{grid-template-columns:1fr 1fr 44px}.frase input:nth-of-type(3){grid-column:1/-1;grid-row:2}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+#cuenta .nota:empty{display:none}

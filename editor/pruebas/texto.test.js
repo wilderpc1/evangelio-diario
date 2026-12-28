@@ -44,3 +44,10 @@ test('se elige el modelo flash más nuevo', () => {
   const n = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.8-flash-tts-preview', 'gemini-3.1-flash-image', 'gemini-3.5-pro'];
   assert.equal(elegirModelos(n, 'texto')[0], 'gemini-3.8-flash'); assert.deepEqual(elegirModelos(n, 'tts'), ['gemini-3.8-flash-tts-preview']);
 });
+test('el tiempo elegido se reparte y respeta los límites', () => {
+  const p = [{ dur: 4, min: 4, max: 4 }, { dur: 3, min: 1, max: 60 }, { dur: 3, min: 1, max: 5 }], suma = (r) => r.reduce((a, b) => a + b, 0);
+  let r = T.repartirDuracion(p, 20); assert.equal(r[0], 4); assert.ok(r[2] <= 5); assert.ok(Math.abs(suma(r) - 20) < 1e-6);
+  r = T.repartirDuracion(p, 3); assert.deepEqual(r, [4, 1, 1]);
+  r = T.repartirDuracion([{ dur: 10, min: 1, max: 12 }, { dur: 1, min: 1, max: 60 }], 5.5); assert.ok(Math.abs(suma(r) - 5.5) < 1e-6);
+  assert.deepEqual(T.limitarTramos([{ ini: 0, fin: 2 }, { ini: 5, fin: 9 }], 3), [{ ini: 0, fin: 2 }, { ini: 5, fin: 6 }]);
+});

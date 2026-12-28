@@ -200,3 +200,27 @@ export function sanearMomentos(lista, frases, dur) {
     return { ini: limitar(ini, 0, dur), fin: limitar(fin, 0, dur), titulo: limpiar(m.titulo), motivo: limpiar(m.motivo) };
   }).filter((m) => m && m.fin - m.ini >= 3).sort((a, b) => a.ini - b.ini);
 }
+
+/** Conserva los tramos hasta sumar `max` segundos (0 = sin límite). */
+export function limitarTramos(tramos, max) {
+  if (!max) return tramos;
+  const out = []; let queda = max;
+  for (const s of tramos) { if (queda < 0.05) break; const d = Math.min(queda, s.fin - s.ini); out.push({ ...s, fin: s.ini + d }); queda -= d; }
+  return out;
+}
+/**
+ * Reparte un tiempo total entre partes: [{dur, min, max}] → duraciones nuevas.
+ * Las fijas (voz grabada) llevan min = max = dur. Si no alcanza, se acerca lo más posible.
+ */
+export function repartirDuracion(partes, total) {
+  const r = partes.map((p) => p.dur), libre = new Set(partes.map((_, i) => i).filter((i) => partes[i].max > partes[i].min));
+  partes.forEach((p, i) => { if (!libre.has(i)) r[i] = p.dur; });
+  while (libre.size) {
+    const fijo = r.reduce((a, d, i) => a + (libre.has(i) ? 0 : d), 0), base = [...libre].reduce((a, i) => a + partes[i].dur, 0), f = Math.max(0, total - fijo) / base;
+    const pedido = [...libre].map((i) => [i, partes[i].dur * f]), exceso = pedido.reduce((a, [i, d]) => a + limitar(d, partes[i].min, partes[i].max) - d, 0);
+    let tope = false;
+    for (const [i, d] of pedido) { const c = limitar(d, partes[i].min, partes[i].max); r[i] = c; if (exceso >= 0 ? c > d + 1e-9 : c < d - 1e-9) { libre.delete(i); tope = true; } }
+    if (!tope) break;
+  }
+  return r;
+}
