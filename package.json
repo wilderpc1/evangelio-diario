@@ -5,7 +5,9 @@
   "scripts": {
     "generar": "node src/index.js",
     "manana": "node src/index.js --manana",
-    "publicar": "node src/index.js --publicar"
+    "publicar": "node src/index.js --publicar",
+    "editor": "python3 -m http.server 8080 -d editor",
+    "probar-editor": "node --test editor/pruebas/*.test.js"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

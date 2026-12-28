@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertia, editor de video vertical con IA</title>
+<meta name="description" content="Crea videos para TikTok, Reels y Shorts: guion y voz con IA, subtítulos, cortes de pausas y clips de videos largos.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob: https://generativelanguage.googleapis.com https://api.elevenlabs.io; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c0b12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="#inicio"><img src="icono.svg" alt="" width="34" height="34"><span data-nombre>Vertia</span></a>
+  <nav>
+    <button id="instalar" class="suave" hidden>Instalar</button>
+    <button id="abrir-ajustes" class="suave">Ajustes</button>
+  </nav>
+</header>
+
+<main id="inicio">
+  <section class="portada">
+    <div>
+      <h1>Crea videos para TikTok, Reels y Shorts en minutos</h1>
+      <p>Convierte una idea o un video que ya tienes en contenido vertical, con voz, subtítulos y cortes. Funciona en tu celular y en tu computadora.</p>
+      <div class="fila"><a class="boton" href="#crear">Crear mi video</a><a class="boton suave" href="#requisitos">Qué necesito</a></div>
+    </div>
+    <canvas id="demo" width="540" height="960" role="img" aria-label="Ejemplo animado de un video vertical con subtítulos"></canvas>
+  </section>
+
+  <section id="crear" class="banda">
+    <div class="ancho">
+      <h2>¿Qué quieres hacer hoy?</h2>
+      <div class="modos">
+        <button data-modo="idea"><svg viewBox="0 0 24 24"><path d="M4 10h16v10H4zM4 10l1-4 15-3 .7 3.4zM9 5.2l2 3.6M14 4.200l2 3.600"/></svg><b>Crear video con IA</b><span>Escribe una idea. La app prepara guion, escenas, voz y subtítulos.</span></button>
+        <button data-modo="editar"><svg viewBox="0 0 24 24"><path d="M4 20 15 9l2 2L6 22zM17 3v4M15 5h4M20 11v3M18.500 12.500h3M8 4v3M6.500 5.500h3"/></svg><b>Edición inteligente</b><span>Quita las pausas, encuadra en vertical y dale ritmo a tu video.</span></button>
+        <button data-modo="subtitulos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 11h5M14 11h4M6 15h3M12 15h6"/></svg><b>Solo subtítulos</b><span>Transcribe, corrige el texto y elige el estilo.</span></button>
+        <button data-modo="cortar"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.700 20 17M8.500 16.300 20 7"/></svg><b>Cortar video largo</b><span>Saca varios clips verticales de una charla, clase o entrevista.</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ancho">
+    <h2>Tres pasos, de la idea al video</h2>
+    <ol class="pasos">
+      <li><b>Elige tu camino</b><span>Empieza con una idea o con un video de tu galería.</span></li>
+      <li><b>Ajusta lo que quieras</b><span>Corrige textos, voz, cortes, colores y música viendo el resultado al instante.</span></li>
+      <li><b>Descarga y publica</b><span>Obtienes un archivo vertical de hasta 1080 × 1920, sin marca de agua.</span></li>
+    </ol>
+  </section>
+
+  <section id="requisitos" class="banda violeta">
+    <div class="ancho">
+      <h2>Lo que necesitas, sin sorpresas</h2>
+      <dl class="requisitos">
+        <div><dt>Un navegador actualizado <em>Requerido</em></dt><dd>Chrome o Edge en Android, Windows 10/11 o Mac. Puedes instalarla como una app.</dd></div>
+        <div><dt>Clave de Gemini <em>Para la IA</em></dt><dd>Escribe guiones, transcribe y encuentra momentos. Se obtiene en Google AI Studio; las voces e imágenes pueden requerir un plan de pago de Google.</dd></div>
+        <div><dt>Clave de ElevenLabs <em>Opcional</em></dt><dd>Úsala si ya tienes cuenta y prefieres sus voces.</dd></div>
+        <div><dt>¿Sin claves?</dt><dd>También puedes escribir tu guion, grabar tu voz, quitar pausas, cortar clips e importar subtítulos SRT.</dd></div>
+      </dl>
+      <p>Tus videos se editan en tu dispositivo. Solo cuando usas la IA se envía a Google o ElevenLabs lo necesario: el texto, o el audio que se va a transcribir.</p>
+      <a class="boton" href="#crear">Empezar</a>
+    </div>
+  </section>
+</main>
+
+<main id="estudio" hidden>
+  <div class="visor">
+    <canvas id="vista" width="540" height="960"></canvas>
+    <div class="controles">
+      <button id="play" aria-label="Reproducir">▶</button>
+      <input id="tiempo" type="range" min="0" max="1" step="0.01" value="0" aria-label="Posición del video">
+      <output id="reloj">0:00.0</output>
+    </div>
+  </div>
+  <div class="mesa">
+    <div class="titulo-modo"><a href="#inicio">‹ Inicio</a><h1 id="nombre-modo"></h1></div>
+    <div class="pestanas" role="tablist" id="pestanas"></div>
+    <div id="panel" role="tabpanel"></div>
+  </div>
+</main>
+
+<dialog id="ajustes">
+  <form method="dialog">
+    <h2>Ajustes</h2>
+    <label>Clave de Gemini<input id="clave-gemini" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu clave"></label>
+    <p class="nota">Créala en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p>
+    <label>Clave de ElevenLabs (opcional)<input id="clave-elevenlabs" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu clave"></label>
+    <p class="nota">Las claves se guardan solo en este navegador. No las pongas en un equipo compartido.</p>
+    <p id="estado-claves" role="status"></p>
+    <div class="fila"><button type="button" id="guardar-claves" class="boton">Guardar y probar</button><button class="boton suave">Cerrar</button></div>
+  </form>
+</dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<noscript>Activa JavaScript para usar el editor.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
