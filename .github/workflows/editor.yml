@@ -1,0 +1,47 @@
+name: Publicar editor
+
+# Publica la app de editor/ en GitHub Pages sin generar lecturas ni enviar nada a las redes.
+# Pages reemplaza el sitio completo, por eso se vuelven a incluir las lecturas ya publicadas.
+on:
+  push:
+    branches: [main]
+    paths: ["editor/**", ".github/workflows/editor.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: lecturas   # nunca al mismo tiempo que el envío diario
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}editor/
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recuperar las lecturas ya publicadas
+        run: |
+          hoy=$(TZ=America/Lima date +%F)
+          # La copia más reciente que no sea la vista previa de mañana.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" | jq -r --arg max "lecturas-$hoy" \
+            '[.artifacts[] | select(.expired | not) | select(.name | startswith("lecturas-")) | select(.name <= $max)] | sort_by(.name, .created_at) | last | .id // empty')
+          test -n "$id" || { echo "::error::No hay lecturas guardadas; no se publica para no borrar el sitio."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > lecturas.zip
+          mkdir -p salida && unzip -q lecturas.zip -d salida
+      - name: Preparar archivos públicos
+        run: mkdir -p _site && cp -r salida/* _site/ && cp paginas/*.html _site/ && cp -r editor _site/editor && echo "Lecturas del día - Movimiento Juan XXIII Huancavelica" > _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: pages
+        uses: actions/deploy-pages@v4
