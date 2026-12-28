@@ -79,13 +79,14 @@ const arr = (items) => ({ type: 'ARRAY', items });
 
 export async function probarGemini() { cache.clave = ''; return elegirModelos(await modelos(), 'texto').length; }
 
-export async function escribirGuion({ idea, tono, segundos }) {
-  const r = await geminiJson([{ text: `Escribe en español latinoamericano el guion de un video vertical (TikTok, Reels, Shorts).
+export async function escribirGuion({ idea, tipo, tono, segundos, formato }) {
+  const r = await geminiJson([{ text: `Escribe en español latinoamericano el guion de un video en formato ${formato}.
+TIPO DE VIDEO: ${tipo}
 IDEA: ${idea}
 TONO: ${tono}
 DURACIÓN: unos ${segundos} segundos leídos en voz alta (cerca de ${Math.round(segundos * 2.5)} palabras en total).
 Reglas: la primera escena engancha en menos de 3 segundos. Cada escena tiene 1 o 2 oraciones cortas (máximo 22 palabras). Solo el texto que se dice en voz alta: sin emojis, acotaciones ni hashtags. No inventes cifras, citas ni testimonios. La última escena cierra con una invitación natural.
-"imagen": descripción visual en español de una foto vertical para esa escena, sin texto escrito dentro.
+"imagen": descripción visual en español de una foto para esa escena, sin texto escrito dentro.
 "titulo": máximo 6 palabras. "descripcion": texto para publicar, con 3 a 5 hashtags.` }],
   obj({ titulo: S, descripcion: S, escenas: arr(obj({ texto: S, imagen: S })) }));
   if (!r.escenas?.length) throw new Error('Gemini no devolvió escenas. Prueba a detallar más la idea.');
@@ -125,7 +126,7 @@ export async function transcribir(audio, avance, señal) {
 }
 
 export async function buscarMomentos(frases, dur, { cantidad, segundos }) {
-  const r = await geminiJson([{ text: `De esta transcripción con tiempos (en segundos), elige hasta ${cantidad} momentos que funcionen solos como video corto vertical, de unos ${segundos} segundos cada uno (entre ${Math.round(segundos * 0.6)} y ${Math.round(segundos * 1.4)}). Cada uno empieza con una frase que engancha, termina una idea completa y no se cruza con otro. Es mejor devolver menos que incluir momentos flojos.
+  const r = await geminiJson([{ text: `De esta transcripción con tiempos (en segundos), elige hasta ${cantidad} momentos que funcionen solos como video corto, de unos ${segundos} segundos cada uno (entre ${Math.round(segundos * 0.6)} y ${Math.round(segundos * 1.4)}). Cada uno empieza con una frase que engancha, termina una idea completa y no se cruza con otro. Es mejor devolver menos que incluir momentos flojos.
 "ini" y "fin" en segundos. "titulo": gancho fiel a lo que se dice, máximo 7 palabras. "motivo": una frase corta en español sobre por qué funciona.
 TRANSCRIPCIÓN:
 ${frases.map((f) => `[${f.ini.toFixed(1)}-${f.fin.toFixed(1)}] ${f.texto}`).join('\n')}` }],
@@ -133,10 +134,10 @@ ${frases.map((f) => `[${f.ini.toFixed(1)}-${f.fin.toFixed(1)}] ${f.texto}`).join
   return sanearMomentos(r, frases, dur);
 }
 
-export async function crearImagen(descripcion) {
+export async function crearImagen(descripcion, ratio) {
   const p = await gemini('image', {
-    contents: [{ role: 'user', parts: [{ text: `Imagen vertical para video de redes sociales, fotográfica, sin texto ni logotipos: ${descripcion}` }] }],
-    generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '9:16' } },
+    contents: [{ role: 'user', parts: [{ text: `Imagen fotográfica para un video, sin texto ni logotipos: ${descripcion}` }] }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ratio } },
   });
   const d = p.find((x) => x.inlineData)?.inlineData;
   if (!d) throw new Error('Gemini no devolvió una imagen. Cambia la descripción.');

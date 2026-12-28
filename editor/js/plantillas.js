@@ -1,0 +1,28 @@
+// Puntos de partida para distintos tipos de video. Los textos son ejemplos para reemplazar.
+export const TIPOS = ['Venta de producto', 'Negocio local', 'Tutorial', 'Educativo', 'Noticia o resumen', 'Historia o relato', 'Motivación', 'Reseña', 'Viaje o experiencia', 'Evento o invitación', 'Receta', 'Salud y ejercicio', 'Inmobiliaria', 'Tecnología', 'Reflexión o fe', 'Entretenimiento'];
+export const PLANTILLAS = [
+  { id: 'oferta', nombre: 'Oferta relámpago', tipo: 'Venta de producto', tono: 'enérgico y convincente', musica: 'animada', paletas: [6, 9, 6],
+    estilo: { sub: 'impacto', anim: 'rebote', color: '#ffd23f', fondo: 'bandas', transicion: 'barrido', tituloEstilo: 'grande', titulo: 'Solo esta semana', tam: 124, pos: 0.62, max: 3, progreso: true },
+    guion: ['¿Buscabas el momento de comprar? Es este.', 'Presenta aquí tu producto y su mejor beneficio.', 'Escríbenos hoy y separa el tuyo.'] },
+  { id: 'tutorial', nombre: 'Paso a paso', tipo: 'Tutorial', tono: 'educativo y claro', musica: 'tecnologica', paletas: [7, 1, 7],
+    estilo: { sub: 'moderno', anim: 'subir', color: '#9fe3ff', fondo: 'formas', transicion: 'deslizar', titulo: 'Hazlo en 3 pasos', tam: 88, pos: 0.6, max: 4, progreso: true },
+    guion: ['Aprende a hacerlo en menos de un minuto.', 'Primero, prepara todo lo que necesitas.', 'Después, sigue este paso clave con calma.', 'Guarda este video para cuando lo necesites.'] },
+  { id: 'podcast', nombre: 'Entrevista', tipo: 'Entretenimiento', tono: 'cercano y directo', musica: 'urbana', paletas: [9, 5, 9],
+    estilo: { sub: 'karaoke', anim: 'palabra', color: '#ff7a5c', fondo: 'luces', transicion: 'corte', tam: 110, pos: 0.55, max: 3 },
+    guion: ['Nadie habla de esto cuando empiezas.', 'La constancia pesa más que el talento.', '¿Tú qué opinas? Te leo en los comentarios.'] },
+  { id: 'noticia', nombre: 'Titulares', tipo: 'Noticia o resumen', tono: 'serio y profesional', musica: 'tecnologica', paletas: [7, 5, 7],
+    estilo: { sub: 'cinta', anim: 'subir', color: '#ffffff', fondo: 'bandas', transicion: 'subir', tituloEstilo: 'marca', titulo: 'Lo que debes saber', tam: 80, pos: 0.7, max: 6 },
+    guion: ['Este es el resumen de lo más importante de hoy.', 'Cuenta aquí el primer hecho, con su fuente.', 'Sigue la cuenta para no perderte la próxima actualización.'] },
+  { id: 'motivacion', nombre: 'Frase con fuerza', tipo: 'Motivación', tono: 'inspirador', musica: 'epica', paletas: [4, 2, 4],
+    estilo: { sub: 'impacto', anim: 'palabra', color: '#ffb870', fondo: 'ondas', transicion: 'zoom', tam: 136, pos: 0.42, max: 3 },
+    guion: ['Hoy no tiene que salir perfecto.', 'Tiene que salir.', 'Da un paso más que ayer.'] },
+  { id: 'viaje', nombre: 'Diario de viaje', tipo: 'Viaje o experiencia', tono: 'cercano y directo', musica: 'animada', paletas: [1, 3, 4],
+    estilo: { sub: 'limpio', anim: 'subir', color: '#ffe08a', fondo: 'ondas', transicion: 'zoom', titulo: 'Un día en la montaña', tam: 78, pos: 0.76, max: 5, filtro: 'calido' },
+    guion: ['Salimos antes de que amaneciera.', 'El camino valió cada curva.', '¿A dónde vamos la próxima vez?'] },
+  { id: 'lanzamiento', nombre: 'Lanzamiento', tipo: 'Tecnología', tono: 'serio y profesional', musica: 'tecnologica', paletas: [8, 0, 8],
+    estilo: { sub: 'neon', anim: 'rebote', color: '#ff6bf0', fondo: 'luces', transicion: 'destello', titulo: 'Ya disponible', tam: 96, pos: 0.58, max: 3 },
+    guion: ['Algo nuevo acaba de llegar.', 'Más simple, más rápido, hecho para ti.', 'Conócelo hoy mismo.'] },
+  { id: 'reflexion', nombre: 'Momento de calma', tipo: 'Reflexión o fe', tono: 'reflexivo y sereno', musica: 'tranquila', paletas: [3, 1, 3],
+    estilo: { sub: 'limpio', anim: 'subir', color: '#e9f28a', fondo: 'luces', transicion: 'fundido', tam: 82, pos: 0.5, max: 6 },
+    guion: ['Respira un momento antes de seguir.', 'Agradece algo pequeño que pasó hoy.', 'Mañana empieza con un poco más de paz.'] },
+];

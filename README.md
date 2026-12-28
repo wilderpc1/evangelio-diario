@@ -155,12 +155,12 @@ Estructura del código:
 
 ---
 
-## Editor de video vertical (`editor/`)
-App web, independiente del envío diario, para crear videos de TikTok, Reels y Shorts desde el celular o la computadora: crear con IA, edición inteligente, solo subtítulos y cortar videos largos.
+## Cortavia, editor de videos (`editor/`)
+App web para todo tipo de video, independiente del envío diario: idea con IA, montaje de fotos y videos, mejora de grabaciones, subtítulos y clips. Incluye plantillas, cuatro formatos, transiciones, música original, marca propia y proyectos guardados.
 
-- **Probar en tu computadora:** `npm run editor` y abre <http://localhost:8080>.
-- **Publicar:** se publica gratis en GitHub Pages junto con las lecturas de cada mañana, en <https://wilderpc1.github.io/evangelio-diario/editor/>. Al cambiar `editor/` en `main` se publica al momento, sin enviar nada a las redes (`.github/workflows/editor.yml`).
-- **Claves:** cada persona pone la suya (Gemini, y ElevenLabs si quiere) en **Ajustes**. Se guardan solo en su navegador.
-- **Cambiar el nombre:** edita `editor/js/config.js`, `editor/manifest.webmanifest` y el `<title>` de `editor/index.html`.
-- **Pruebas:** `npm run probar-editor`.
+- **En línea:** <https://wilderpc1.github.io/evangelio-diario/editor/>. Al cambiar `editor/` en `main` se publica al momento, sin enviar nada a las redes (`.github/workflows/editor.yml`).
+- **En tu computadora:** `npm run editor` y abre <http://localhost:8080>. **Pruebas:** `npm run probar-editor`.
+- **Vender:** completa `VENTA` en `editor/js/config.js` (precio y enlace de pago) para mostrar la sección de compra. La app no controla quién pagó: no tiene cuentas ni servidor.
+- **Claves de IA:** cada persona pone la suya en **Ajustes**; se guardan solo en su navegador.
+- **Cambiar el nombre:** `editor/js/config.js`, `editor/manifest.webmanifest` y los textos de `editor/index.html`.
 - Usa [Mediabunny](https://mediabunny.dev) (licencia MPL-2.0, incluida en `editor/lib/`).

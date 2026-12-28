@@ -1,6 +1,6 @@
 // Guarda la app para abrirla sin internet. Primero la red, para recibir siempre la última versión.
-const CACHE = 'editor-1';
-const BASE = ['./', 'index.html', 'estilos.css', 'icono.svg', 'icono-192.png', 'manifest.webmanifest', 'js/app.js', 'js/config.js', 'js/ia.js', 'js/motor.js', 'js/texto.js',
+const CACHE = 'editor-2';
+const BASE = ['./', 'index.html', 'estilos.css', 'icono.svg', 'icono-192.png', 'manifest.webmanifest', 'js/app.js', 'js/config.js', 'js/dibujo.js', 'js/musica.js', 'js/plantillas.js', 'js/proyectos.js', 'js/ia.js', 'js/motor.js', 'js/texto.js',
   'lib/mediabunny.min.mjs', 'fuentes/anton.woff2', 'fuentes/dm-sans.woff2', 'fuentes/space-grotesk.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('editor-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
