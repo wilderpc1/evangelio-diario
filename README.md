@@ -159,7 +159,7 @@ Estructura del código:
 App web, independiente del envío diario, para crear videos de TikTok, Reels y Shorts desde el celular o la computadora: crear con IA, edición inteligente, solo subtítulos y cortar videos largos.
 
 - **Probar en tu computadora:** `npm run editor` y abre <http://localhost:8080>.
-- **Publicar:** es un sitio estático; sube la carpeta `editor/` a cualquier alojamiento con HTTPS. No tiene servidor ni proceso de compilación.
+- **Publicar:** se publica gratis en GitHub Pages junto con las lecturas de cada mañana, en <https://wilderpc1.github.io/evangelio-diario/editor/>. Los cambios en `main` aparecen con la siguiente publicación.
 - **Claves:** cada persona pone la suya (Gemini, y ElevenLabs si quiere) en **Ajustes**. Se guardan solo en su navegador.
 - **Cambiar el nombre:** edita `editor/js/config.js`, `editor/manifest.webmanifest` y el `<title>` de `editor/index.html`.
 - **Pruebas:** `npm run probar-editor`.
